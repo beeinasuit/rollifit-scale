@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<title>Rollifit Scale</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f3ef;
+    --surface-1: #fcfcfb;
+    --surface-2: #efeee9;
+    --border: #e0ded6;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #7a7973;
+    --grid: #e6e4dd;
+    --series-1: #2a78d6;
+    --accent: #2a78d6;
+    --accent-ink: #ffffff;
+    --good: #0a7d3b;
+    --warn: #a35f00;
+    --bad: #c23a3a;
+    --radius: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #0f0f0e;
+      --surface-1: #1a1a19;
+      --surface-2: #242422;
+      --border: #30302d;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8d8c84;
+      --grid: #2c2c29;
+      --series-1: #3987e5;
+      --accent: #3987e5;
+      --good: #4cc27a;
+      --warn: #e0a640;
+      --bad: #ef7a7a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+         padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px); }
+  main { max-width: 560px; margin: 0 auto; padding: 12px 14px; display: grid; gap: 14px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 0; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .card h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+             color: var(--text-secondary); margin: 0 0 12px; }
+  button, select, input { font: inherit; }
+  button { border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+           border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+  button.small { padding: 6px 10px; font-size: 14px; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .muted { color: var(--text-muted); }
+  .secondary { color: var(--text-secondary); }
+
+  /* live */
+  .live { text-align: center; }
+  .live .status { font-size: 15px; color: var(--text-secondary); min-height: 1.4em; }
+  .live .big { font-size: 76px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+               line-height: 1.05; margin: 8px 0 2px; }
+  .live .big small { font-size: 26px; font-weight: 600; color: var(--text-secondary); margin-left: 4px; }
+  .live .sub { color: var(--text-secondary); font-variant-numeric: tabular-nums; min-height: 1.3em; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px;
+          background: var(--surface-2); font-size: 13px; color: var(--text-secondary); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+  .dot.on { background: var(--good); }
+  .dot.busy { background: var(--warn); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .live .actions { justify-content: center; margin-top: 14px; }
+
+  /* composition grid */
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .metric { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+  .metric .label { font-size: 12px; color: var(--text-secondary); }
+  .metric .value { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .metric .value small { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+  .metric .tag { font-size: 12px; margin-top: 2px; color: var(--text-secondary); }
+  .tag.good::before { content: "● "; color: var(--good); }
+  .tag.warn::before { content: "▲ "; color: var(--warn); }
+  .tag.bad::before  { content: "◆ "; color: var(--bad); }
+  .note { font-size: 12px; color: var(--text-muted); margin-top: 10px; line-height: 1.4; }
+
+  /* form */
+  label.field { display: grid; gap: 4px; font-size: 13px; color: var(--text-secondary); flex: 1 1 120px; }
+  label.field input, label.field select { padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-primary); width: 100%; }
+  .seg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .seg button { border: none; background: transparent; padding: 6px 11px; font-size: 14px; border-radius: 8px; color: var(--text-secondary); }
+  .seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+
+  /* chart */
+  .chart-wrap { position: relative; margin-top: 12px; touch-action: pan-y; }
+  .chart-wrap svg { display: block; width: 100%; height: 220px; overflow: visible; }
+  .chart-wrap .axis text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart-wrap .gridline { stroke: var(--grid); stroke-width: 1; }
+  .chart-wrap .line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .pt { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+  .chart-wrap .cross { stroke: var(--text-muted); stroke-width: 1; }
+  .tooltip { position: absolute; top: 0; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 9px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.14); white-space: nowrap;
+    transform: translateX(-50%); display: none; }
+  .tooltip strong { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .tooltip span { color: var(--text-secondary); font-size: 12px; }
+  .delta { font-size: 14px; color: var(--text-secondary); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+  /* history table */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: right; font-weight: 500; color: var(--text-muted); font-size: 12px; padding: 4px 4px 8px; }
+  th:first-child, td:first-child { text-align: left; }
+  td { text-align: right; padding: 8px 4px; border-top: 1px solid var(--border); }
+  td button { padding: 2px 8px; font-size: 13px; }
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
+  .hidden { display: none !important; }
+  .banner { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Rollifit Scale</h1>
+    <span class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connText">Not connected</span></span>
+  </header>
+
+  <div class="banner hidden" id="noBle">
+    This browser has no Web Bluetooth. On iPhone, open this page in <b>Bluefy</b>. On a computer, use Chrome or Edge.
+    You can still browse history and try <i>Simulate a weigh-in</i> under Tools.
+  </div>
+
+  <!-- LIVE -->
+  <section class="card live" aria-live="polite">
+    <div class="status" id="liveStatus">Step on the scale, then tap Connect.</div>
+    <div class="big" id="liveWeight">--.-<small id="liveUnit">lb</small></div>
+    <div class="sub" id="liveSub">&nbsp;</div>
+    <div class="row actions">
+      <button class="primary" id="btnConnect">Connect scale</button>
+      <button id="btnScan" class="hidden">Passive listen</button>
+      <button id="btnDisconnect" class="hidden">Disconnect</button>
+    </div>
+    <div class="row actions" style="margin-top:8px">
+      <label class="muted" style="font-size:13px"><input type="checkbox" id="autoReconnect" checked> Stay connected (reconnect when the scale wakes)</label>
+    </div>
+  </section>
+
+  <!-- LATEST COMPOSITION -->
+  <section class="card" id="compCard">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">Body composition</h2>
+      <span class="muted" style="font-size:13px" id="compWhen">No readings yet</span>
+    </div>
+    <div class="grid" id="compGrid"></div>
+    <p class="note" id="compNote"></p>
+  </section>
+
+  <!-- TRENDS -->
+  <section class="card">
+    <h2>Trends</h2>
+    <div class="row" style="justify-content:space-between">
+      <div class="seg" id="metricSeg"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="seg" id="rangeSeg"></div>
+    </div>
+    <div class="delta" id="trendDelta"></div>
+    <div class="chart-wrap" id="chartWrap">
+      <svg id="chart" role="img" aria-label="Trend chart"></svg>
+      <div class="tooltip" id="tip"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="card">
+    <h2>History</h2>
+    <div id="historyEmpty" class="muted">Your weigh-ins will appear here.</div>
+    <table id="historyTable" class="hidden">
+      <thead><tr><th>Date</th><th>Weight</th><th>Fat</th><th>Muscle</th><th>Ω</th><th></th></tr></thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="card">
+    <h2>Profile</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="field">Person
+        <select id="profileSelect"></select>
+      </label>
+      <button class="small" id="btnAddProfile" style="align-self:end">+ Add</button>
+      <button class="small" id="btnDelProfile" style="align-self:end">Remove</button>
+    </div>
+    <div class="row">
+      <label class="field">Name <input id="pName" autocomplete="off"></label>
+      <label class="field">Sex
+        <select id="pSex"><option value="m">Male</option><option value="f">Female</option></select>
+      </label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="field">Birth date <input id="pDob" type="date"></label>
+      <label class="field">Units
+        <select id="pUnits"><option value="lb">lb / ft-in</option><option value="kg">kg / cm</option></select>
+      </label>
+    </div>
+    <div class="row" style="margin-top:10px" id="heightImperial">
+      <label class="field">Height (ft) <input id="pFt" type="number" inputmode="numeric" min="3" max="8"></label>
+      <label class="field">(in) <input id="pIn" type="number" inputmode="decimal" min="0" max="11.9" step="0.5"></label>
+    </div>
+    <div class="row hidden" style="margin-top:10px" id="heightMetric">
+      <label class="field">Height (cm) <input id="pCm" type="number" inputmode="decimal" min="90" max="250"></label>
+    </div>
+    <p class="note">New weigh-ins are matched to whichever person's last weight is closest (within 6 kg / 13 lb);
+      otherwise they go to the selected person. You can move a reading in History.</p>
+  </section>
+
+  <!-- TOOLS -->
+  <section class="card">
+    <details>
+      <summary>Tools &amp; data</summary>
+      <div class="row" style="margin-top:12px">
+        <button class="small" id="btnExportCsv">Export CSV</button>
+        <button class="small" id="btnExportJson">Backup (JSON)</button>
+        <label class="small" style="display:inline-flex"><button class="small" id="btnImport" type="button">Restore…</button>
+          <input type="file" id="importFile" accept="application/json,.json" class="hidden"></label>
+        <button class="small" id="btnSim">Simulate a weigh-in</button>
+      </div>
+      <p class="note">Data is stored only in this browser (localStorage). Bluefy keeps it per site, so back up occasionally.</p>
+      <p class="note">Raw frames: <span id="rawLog" style="font-family:ui-monospace,monospace"></span></p>
+      <p class="note"><b>About the numbers.</b> Body fat, lean mass and water use the NHANES III single-frequency BIA
+        equations (Sun et al., 2003); skeletal muscle uses Janssen et al. (2000); BMR uses Katch-McArdle from lean mass.
+        Bone mass (≈4.5% of lean mass) and the visceral-fat index are rough estimates, since no published formula exists for
+        foot-to-foot scales. The equations were derived from hand-to-foot measurements, so treat absolute values as approximate.
+        Trends are more reliable: weigh at the same time of day, barefoot, before eating or exercising.</p>
+    </details>
+  </section>
+</main>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Protocol (see PROTOCOL.md): 11-byte frame
+// [0]=0xCF [1..2]=impedance LE ×0.1Ω [3..4]=weight LE ×0.01kg [5..7]=? [8]=0x01 [9]=status 1 measuring/0 final [10]=XOR(0..9)
+// ---------------------------------------------------------------------------
+const SCALE_NAME = "Rollifit F8";
+const SVC = 0xfff0, CHR_NOTIFY = 0xfff4, SVC_BATT = 0x180f, CHR_BATT = 0x2a19;
+const LB = 0.45359237;
+
+function parseFrame(b) {
+  if (b.length < 11 || b[0] !== 0xCF) return null;
+  let x = 0; for (let i = 0; i < 10; i++) x ^= b[i];
+  if (x !== b[10]) return null;
+  return {
+    impedance: (b[1] | (b[2] << 8)) / 10,
+    kg: (b[3] | (b[4] << 8)) / 100,
+    final: b[9] === 0x00,
+    hex: Array.from(b.slice(0, 11), v => v.toString(16).padStart(2, "0")).join(" "),
+  };
+}
+
+// GATT notifications can split/merge frames: resync on 0xCF + checksum.
+let rxBuf = new Uint8Array(0);
+function feedStream(chunk) {
+  const nb = new Uint8Array(rxBuf.length + chunk.length);
+  nb.set(rxBuf); nb.set(chunk, rxBuf.length); rxBuf = nb;
+  let i = 0;
+  while (i + 11 <= rxBuf.length) {
+    const f = rxBuf[i] === 0xCF ? parseFrame(rxBuf.subarray(i, i + 11)) : null;
+    if (f) { onFrame(f); i += 11; } else i++;
+  }
+  rxBuf = rxBuf.slice(i);
+  if (rxBuf.length > 64) rxBuf = rxBuf.slice(-11);
+}
+
+// ---------------------------------------------------------------------------
+// Storage
+// ---------------------------------------------------------------------------
+const store = {
+  load() {
+    try { return JSON.parse(localStorage.getItem("rollifit.v1")) || null; } catch { return null; }
+  },
+  save() { localStorage.setItem("rollifit.v1", JSON.stringify(state)); },
+};
+const uid = () => Math.random().toString(36).slice(2, 10);
+let state = store.load() || {
+  profiles: [{ id: uid(), name: "Me", sex: "m", dob: "", heightCm: 175, units: "lb" }],
+  activeId: null, readings: [], ui: { metric: "kg", range: "90" },
+};
+if (!state.activeId) state.activeId = state.profiles[0].id;
+state.ui ||= { metric: "kg", range: "90" };
+
+const profile = (id = state.activeId) => state.profiles.find(p => p.id === id) || state.profiles[0];
+const readingsFor = id => state.readings.filter(r => r.pid === id).sort((a, b) => a.t - b.t);
+
+// ---------------------------------------------------------------------------
+// Body composition
+// ---------------------------------------------------------------------------
+function ageAt(dob, t) {
+  if (!dob) return null;
+  const d = new Date(dob + "T00:00:00"), n = new Date(t);
+  let a = n.getFullYear() - d.getFullYear();
+  if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--;
+  return a > 0 && a < 120 ? a : null;
+}
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function composition(r, p) {
+  const W = r.kg, H = p.heightCm, male = p.sex === "m";
+  const A = ageAt(p.dob, r.t) ?? 35;
+  const out = { bmi: W / (H / 100) ** 2, age: A, ageKnown: ageAt(p.dob, r.t) != null };
+  out.bmrMifflin = 10 * W + 6.25 * H - 5 * A + (male ? 5 : -161);
+  const Z = r.imp;
+  if (!Z || Z < 100 || Z > 1500 || !H) { out.bmr = out.bmrMifflin; return out; }
+  const hz = H * H / Z;
+  // Sun et al. 2003 (NHANES III), 50 kHz single-frequency BIA
+  let ffm = male ? -10.68 + 0.65 * hz + 0.26 * W + 0.02 * Z : -9.53 + 0.69 * hz + 0.17 * W + 0.02 * Z;
+  ffm = clamp(ffm, 0.4 * W, 0.97 * W);
+  const tbw = male ? 1.20 + 0.45 * hz + 0.18 * W : 3.75 + 0.45 * hz + 0.11 * W;
+  // Janssen et al. 2000 skeletal muscle mass
+  const smm = 0.401 * hz + (male ? 3.825 : 0) - 0.071 * A + 5.102;
+  out.ffm = ffm;
+  out.fatKg = W - ffm;
+  out.fatPct = (W - ffm) / W * 100;
+  out.waterPct = clamp(tbw / W * 100, 20, 80);
+  out.muscleKg = clamp(smm, 0, ffm);
+  out.musclePct = out.muscleKg / W * 100;
+  out.boneKg = 0.045 * ffm;
+  out.bmr = 370 + 21.6 * ffm;   // Katch-McArdle
+  // Heuristic visceral-fat index (1–30), not a validated measure.
+  out.visceral = Math.round(clamp((out.fatPct - (male ? 12 : 22)) * 0.45 + (A - 25) * 0.12 + Math.max(0, out.bmi - 25) * 0.4, 1, 30));
+  return out;
+}
+
+function classify(metric, v, p, c) {
+  const male = p.sex === "m";
+  switch (metric) {
+    case "bmi":
+      return v < 18.5 ? ["warn", "Underweight"] : v < 25 ? ["good", "Healthy"] : v < 30 ? ["warn", "Overweight"] : ["bad", "Obese range"];
+    case "fat": {
+      const t = male ? [6, 14, 18, 25] : [14, 21, 25, 32];
+      return v < t[0] ? ["warn", "Very low"] : v < t[1] ? ["good", "Athletic"] : v < t[2] ? ["good", "Fit"] : v < t[3] ? ["warn", "Average"] : ["bad", "High"];
+    }
+    case "water": {
+      const [lo, hi] = male ? [50, 65] : [45, 60];
+      return v < lo ? ["warn", "Low"] : v <= hi ? ["good", "Normal"] : ["warn", "High"];
+    }
+    case "visceral":
+      return v <= 9 ? ["good", "Normal"] : v <= 14 ? ["warn", "High"] : ["bad", "Very high"];
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Units / formatting
+// ---------------------------------------------------------------------------
+const useLb = () => profile().units === "lb";
+const fmtW = kg => useLb() ? (kg / LB).toFixed(1) : kg.toFixed(1);
+const wUnit = () => useLb() ? "lb" : "kg";
+const fmtDate = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const fmtDateTime = t => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+// ---------------------------------------------------------------------------
+// Live frames -> readings
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+let lastFrameAt = 0, rawFrames = [];
+
+function onFrame(f) {
+  lastFrameAt = Date.now();
+  rawFrames.push(f.hex); rawFrames = rawFrames.slice(-4);
+  $("rawLog").textContent = rawFrames.join("  |  ");
+  if (f.kg <= 0) { setLive(null, "Scale is awake. Step on."); return; }
+  if (!f.final) { setLive(f.kg, "Measuring… stand still", ""); return; }
+  const imp = f.impedance > 0 ? f.impedance : null;
+  setLive(f.kg, "✓ Locked", imp ? `Impedance ${imp.toFixed(1)} Ω` : "No impedance: step on barefoot for body composition");
+  saveReading(f.kg, imp);
+}
+
+function setLive(kg, status, sub) {
+  $("liveStatus").textContent = status;
+  $("liveWeight").firstChild.nodeValue = kg == null ? "--.-" : fmtW(kg);
+  $("liveUnit").textContent = wUnit();
+  if (sub !== undefined) $("liveSub").textContent = sub || " ";
+}
+
+function saveReading(kg, imp) {
+  const now = Date.now();
+  // de-dupe: the final frame repeats; also GATT + adverts can both deliver it
+  const recent = state.readings.find(r => now - r.t < 120000 && Math.abs(r.kg - kg) < 0.5);
+  if (recent) {
+    if (imp && !recent.imp) { recent.imp = imp; store.save(); renderAll(); }
+    return;
+  }
+  // auto-assign to the person whose last weight is closest
+  let pid = state.activeId, best = 6;
+  for (const p of state.profiles) {
+    const last = readingsFor(p.id).at(-1);
+    if (last && Math.abs(last.kg - kg) < best) { best = Math.abs(last.kg - kg); pid = p.id; }
+  }
+  state.readings.push({ id: uid(), t: now, kg, imp, pid });
+  if (pid !== state.activeId) { state.activeId = pid; }
+  store.save();
+  renderAll();
+}
+
+// ---------------------------------------------------------------------------
+// Bluetooth
+// ---------------------------------------------------------------------------
+let device = null, wantConnected = false, scanHandle = null;
+
+function setConn(kind, text) {
+  $("connDot").className = "dot " + (kind === "on" ? "on" : kind === "busy" ? "busy" : "");
+  $("connText").textContent = text;
+  $("btnDisconnect").classList.toggle("hidden", kind === "off" && !scanHandle);
+}
+
+async function connect() {
+  if (!navigator.bluetooth) return;
+  try {
+    if (!device) {
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ name: SCALE_NAME }, { namePrefix: "Rollifit" }, { services: [SVC] }],
+        optionalServices: [SVC, SVC_BATT],
+      });
+      device.addEventListener("gattserverdisconnected", onDisconnected);
+    }
+    wantConnected = true;
+    await gattConnect();
+  } catch (e) {
+    if (e.name === "NotFoundError") { setConn("off", "Not connected"); return; } // user cancelled the picker
+    console.error(e);
+    setConn("off", "Connect failed");
+    $("liveStatus").textContent = "Couldn't connect: " + e.message + ". Step on the scale to wake it, then try again.";
+  }
+}
+
+async function gattConnect() {
+  setConn("busy", "Connecting…");
+  $("liveStatus").textContent = "Connecting… (the scale must be awake)";
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(SVC);
+  const ch = await svc.getCharacteristic(CHR_NOTIFY);
+  ch.addEventListener("characteristicvaluechanged", e => {
+    const v = e.target.value; feedStream(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+  });
+  await ch.startNotifications();
+  rxBuf = new Uint8Array(0);
+  let batt = "";
+  try {
+    const b = await (await (await server.getPrimaryService(SVC_BATT)).getCharacteristic(CHR_BATT)).readValue();
+    batt = ` · battery ${b.getUint8(0)}%`;
+  } catch {}
+  setConn("on", "Connected" + batt);
+  $("liveStatus").textContent = "Connected. Step on and stand still.";
+}
+
+function onDisconnected() {
+  setConn("off", "Scale asleep");
+  if (Date.now() - lastFrameAt > 3000) $("liveStatus").textContent = "Scale went to sleep. Step on to wake it.";
+  if (wantConnected && $("autoReconnect").checked) reconnectLoop();
+}
+
+let reconnecting = false;
+async function reconnectLoop() {
+  if (reconnecting) return; reconnecting = true;
+  const started = Date.now();
+  while (wantConnected && $("autoReconnect").checked && !device.gatt.connected && Date.now() - started < 30 * 60e3) {
+    try { setConn("busy", "Waiting for scale…"); await gattConnect(); break; }
+    catch { await new Promise(r => setTimeout(r, 2500)); }
+  }
+  if (!device.gatt.connected) setConn("off", "Scale asleep");
+  reconnecting = false;
+}
+
+async function passiveScan() {
+  try {
+    scanHandle = await navigator.bluetooth.requestLEScan({ filters: [{ name: SCALE_NAME }], keepRepeatedDevices: true });
+    navigator.bluetooth.addEventListener("advertisementreceived", onAdvert);
+    setConn("on", "Listening (passive)");
+    $("liveStatus").textContent = "Listening for the scale's broadcasts. Step on.";
+  } catch (e) {
+    console.error(e); setConn("off", "Scan failed");
+    $("liveStatus").textContent = "Passive listening isn't available here (" + e.message + "). Use Connect instead.";
+  }
+}
+function onAdvert(ev) {
+  for (const [, dv] of ev.manufacturerData) {
+    const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    if (b.length >= 17) { const f = parseFrame(b.subarray(6, 17)); if (f) onFrame(f); }
+    else if (b.length >= 11) { const f = parseFrame(b.subarray(b.length - 11)); if (f) onFrame(f); }
+  }
+}
+
+function disconnect() {
+  wantConnected = false;
+  if (scanHandle) { try { scanHandle.stop(); } catch {} scanHandle = null;
+    navigator.bluetooth.removeEventListener("advertisementreceived", onAdvert); }
+  if (device?.gatt.connected) device.gatt.disconnect();
+  setConn("off", "Not connected");
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+function metricBox(label, value, unit, tag) {
+  const d = document.createElement("div"); d.className = "metric";
+  const l = document.createElement("div"); l.className = "label"; l.textContent = label;
+  const v = document.createElement("div"); v.className = "value"; v.textContent = value;
+  if (unit) { const s = document.createElement("small"); s.textContent = unit; v.appendChild(s); }
+  d.append(l, v);
+  if (tag) { const t = document.createElement("div"); t.className = "tag " + tag[0]; t.textContent = tag[1]; d.appendChild(t); }
+  return d;
+}
+
+function renderComposition() {
+  const p = profile(), rs = readingsFor(p.id), r = rs.at(-1), g = $("compGrid");
+  g.replaceChildren();
+  if (!r) { $("compWhen").textContent = "No readings yet"; $("compNote").textContent = ""; return; }
+  $("compWhen").textContent = fmtDateTime(r.t);
+  const c = composition(r, p);
+  g.append(metricBox("Weight", fmtW(r.kg), wUnit()));
+  g.append(metricBox("BMI", c.bmi.toFixed(1), "", classify("bmi", c.bmi, p)));
+  if (c.fatPct != null) {
+    g.append(metricBox("Body fat", c.fatPct.toFixed(1), "%", classify("fat", c.fatPct, p)));
+    g.append(metricBox("Skeletal muscle", fmtW(c.muscleKg), wUnit()));
+    g.append(metricBox("Lean mass", fmtW(c.ffm), wUnit()));
+    g.append(metricBox("Body water", c.waterPct.toFixed(1), "%", classify("water", c.waterPct, p)));
+    g.append(metricBox("Bone mass (est.)", fmtW(c.boneKg), wUnit()));
+    g.append(metricBox("Visceral fat (est.)", String(c.visceral), "", classify("visceral", c.visceral, p)));
+  }
+  g.append(metricBox("BMR", Math.round(c.bmr).toLocaleString(), "kcal/day"));
+  const notes = [];
+  if (!r.imp) notes.push("This reading has no impedance (shoes or socks?), so only weight, BMI and BMR are shown.");
+  else notes.push(`Impedance ${r.imp.toFixed(1)} Ω.`);
+  if (!c.ageKnown) notes.push("Add a birth date in Profile for accurate muscle and BMR values (using age 35).");
+  $("compNote").textContent = notes.join(" ");
+}
+
+const METRICS = [
+  { key: "kg", label: "Weight", get: (r, c) => r.kg, fmt: v => fmtW(v), unit: () => wUnit(), conv: v => useLb() ? v / LB : v },
+  { key: "fat", label: "Body fat", get: (r, c) => c.fatPct, fmt: v => v.toFixed(1), unit: () => "%" },
+  { key: "muscle", label: "Muscle", get: (r, c) => c.muscleKg, fmt: v => fmtW(v), unit: () => wUnit(), conv: v => useLb() ? v / LB : v },
+  { key: "water", label: "Water", get: (r, c) => c.waterPct, fmt: v => v.toFixed(1), unit: () => "%" },
+  { key: "bmi", label: "BMI", get: (r, c) => c.bmi, fmt: v => v.toFixed(1), unit: () => "" },
+];
+const RANGES = [["30", "30 d"], ["90", "90 d"], ["365", "1 y"], ["all", "All"]];
+
+function renderSeg(el, items, current, onPick) {
+  el.replaceChildren();
+  for (const [k, label] of items) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+    b.setAttribute("aria-pressed", String(k === current));
+    b.onclick = () => onPick(k);
+    el.appendChild(b);
+  }
+}
+
+function renderChart() {
+  const p = profile(), m = METRICS.find(x => x.key === state.ui.metric) || METRICS[0];
+  renderSeg($("metricSeg"), METRICS.map(x => [x.key, x.label]), m.key, k => { state.ui.metric = k; store.save(); renderChart(); });
+  renderSeg($("rangeSeg"), RANGES, state.ui.range, k => { state.ui.range = k; store.save(); renderChart(); });
+  const since = state.ui.range === "all" ? 0 : Date.now() - Number(state.ui.range) * 864e5;
+  const pts = readingsFor(p.id).filter(r => r.t >= since)
+    .map(r => { const c = composition(r, p); const v = m.get(r, c); return v == null ? null : { t: r.t, raw: v, v: m.conv ? m.conv(v) : v }; })
+    .filter(Boolean);
+  const svg = $("chart"); svg.replaceChildren();
+  const tip = $("tip"); tip.style.display = "none";
+  svg.setAttribute("aria-label", `${m.label} trend, ${pts.length} readings`);
+  if (pts.length === 0) {
+    $("trendDelta").textContent = m.key === "kg" ? "No readings in this range." : "No readings with impedance in this range.";
+    return;
+  }
+  const first = pts[0], last = pts.at(-1), d = last.v - first.v;
+  const showV = v => m.conv ? (v).toFixed(1) : m.fmt(v);
+  $("trendDelta").textContent = pts.length > 1
+    ? `${showV(last.v)} ${m.unit()} now · ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} ${m.unit()} since ${fmtDate(first.t)}`
+    : `${showV(last.v)} ${m.unit()} · one reading so far`;
+
+  const W = svg.clientWidth || 500, H = 220, padL = 40, padR = 10, padT = 12, padB = 24;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const t0 = pts.length > 1 ? first.t : first.t - 864e5, t1 = pts.length > 1 ? last.t : last.t + 864e5;
+  let lo = Math.min(...pts.map(q => q.v)), hi = Math.max(...pts.map(q => q.v));
+  const span = Math.max(hi - lo, m.key === "kg" || m.key === "muscle" ? 2 : 1);
+  lo -= span * 0.15; hi += span * 0.15;
+  const x = t => padL + (t - t0) / (t1 - t0) * (W - padL - padR);
+  const y = v => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const axis = el("g", { class: "axis" });
+  // y ticks
+  const step = niceStep((hi - lo) / 4);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    axis.append(el("line", { class: "gridline", x1: padL, x2: W - padR, y1: y(v), y2: y(v) }));
+    const tx = el("text", { x: padL - 6, y: y(v) + 4, "text-anchor": "end" }); tx.textContent = +v.toFixed(1); axis.append(tx);
+  }
+  // x ticks: start, end (+ middle if room)
+  const xt = pts.length > 1 ? [t0, (t0 + t1) / 2, t1] : [first.t];
+  xt.forEach((t, i) => {
+    const tx = el("text", { x: x(t), y: H - 6, "text-anchor": xt.length === 1 ? "middle" : i === 0 ? "start" : i === xt.length - 1 ? "end" : "middle" });
+    tx.textContent = fmtDate(t); axis.append(tx);
+  });
+  svg.append(axis);
+  if (pts.length > 1) svg.append(el("path", { class: "line", d: pts.map((q, i) => (i ? "L" : "M") + x(q.t).toFixed(1) + " " + y(q.v).toFixed(1)).join("") }));
+  if (pts.length <= 60) pts.forEach(q => svg.append(el("circle", { class: "pt", cx: x(q.t), cy: y(q.v), r: 4 })));
+  const cross = el("line", { class: "cross", y1: padT, y2: H - padB, visibility: "hidden" });
+  const hot = el("circle", { class: "pt", r: 6, visibility: "hidden" });
+  svg.append(cross, hot);
+  const wrap = $("chartWrap");
+  const move = ev => {
+    const rect = svg.getBoundingClientRect();
+    const px = (ev.clientX - rect.left) * (W / rect.width);
+    let best = pts[0]; for (const q of pts) if (Math.abs(x(q.t) - px) < Math.abs(x(best.t) - px)) best = q;
+    const cx = x(best.t);
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+    hot.setAttribute("cx", cx); hot.setAttribute("cy", y(best.v)); hot.setAttribute("visibility", "visible");
+    tip.replaceChildren();
+    const s = document.createElement("strong"); s.textContent = `${showV(best.v)} ${m.unit()}`;
+    const sp = document.createElement("span"); sp.textContent = fmtDateTime(best.t);
+    tip.append(s, sp); tip.style.display = "block";
+    const left = cx * rect.width / W;
+    tip.style.left = clamp(left, 60, rect.width - 60) + "px";
+    tip.style.top = Math.max(0, y(best.v) * rect.height / H - 58) + "px";
+  };
+  const leave = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); hot.setAttribute("visibility", "hidden"); };
+  svg.onpointermove = move; svg.onpointerdown = move; svg.onpointerleave = leave;
+}
+function niceStep(raw) {
+  const p = 10 ** Math.floor(Math.log10(raw || 1)), n = raw / p;
+  return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p;
+}
+
+function renderHistory() {
+  const p = profile(), rs = readingsFor(p.id).slice().reverse(), body = $("historyBody");
+  body.replaceChildren();
+  $("historyEmpty").classList.toggle("hidden", rs.length > 0);
+  $("historyTable").classList.toggle("hidden", rs.length === 0);
+  for (const r of rs.slice(0, 200)) {
+    const c = composition(r, p), tr = document.createElement("tr");
+    const cells = [new Date(r.t).toLocaleDateString(undefined,{month:"numeric",day:"numeric",year:"2-digit"}), fmtW(r.kg), c.fatPct != null ? c.fatPct.toFixed(1) + "%" : "–",
+                   c.muscleKg != null ? fmtW(c.muscleKg) : "–", r.imp ? r.imp.toFixed(0) : "–"];
+    for (const v of cells) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+    const td = document.createElement("td"); td.style.whiteSpace = "nowrap";
+    if (state.profiles.length > 1) {
+      const mv = document.createElement("button"); mv.textContent = "⇄"; mv.title = "Move to another person";
+      mv.onclick = () => {
+        const others = state.profiles.filter(q => q.id !== p.id);
+        const name = prompt("Move this reading to:\n" + others.map((q, i) => `${i + 1}. ${q.name}`).join("\n"), "1");
+        const q = others[Number(name) - 1]; if (q) { r.pid = q.id; store.save(); renderAll(); }
+      };
+      td.appendChild(mv);
+    }
+    const del = document.createElement("button"); del.textContent = "✕"; del.title = "Delete reading";
+    del.onclick = () => { if (confirm("Delete this reading?")) { state.readings = state.readings.filter(x => x.id !== r.id); store.save(); renderAll(); } };
+    td.appendChild(del); tr.appendChild(td); body.appendChild(tr);
+  }
+}
+
+function renderProfile() {
+  const sel = $("profileSelect"); sel.replaceChildren();
+  for (const p of state.profiles) { const o = document.createElement("option"); o.value = p.id; o.textContent = p.name || "Unnamed"; sel.appendChild(o); }
+  sel.value = state.activeId;
+  const p = profile();
+  $("pName").value = p.name; $("pSex").value = p.sex; $("pDob").value = p.dob || ""; $("pUnits").value = p.units;
+  const totalIn = p.heightCm / 2.54;
+  $("pFt").value = Math.floor(totalIn / 12); $("pIn").value = +(totalIn % 12).toFixed(1); $("pCm").value = +p.heightCm.toFixed(1);
+  $("heightImperial").classList.toggle("hidden", p.units !== "lb");
+  $("heightMetric").classList.toggle("hidden", p.units === "lb");
+  $("btnDelProfile").disabled = state.profiles.length < 2;
+}
+
+function renderAll() {
+  renderProfile(); renderComposition(); renderChart(); renderHistory();
+  $("liveUnit").textContent = wUnit();
+}
+
+// ---------------------------------------------------------------------------
+// Wiring
+// ---------------------------------------------------------------------------
+function bindProfile() {
+  const upd = fn => () => { fn(profile()); store.save(); renderAll(); };
+  $("profileSelect").onchange = e => { state.activeId = e.target.value; store.save(); renderAll(); };
+  $("pName").onchange = upd(p => p.name = $("pName").value.trim() || "Me");
+  $("pSex").onchange = upd(p => p.sex = $("pSex").value);
+  $("pDob").onchange = upd(p => p.dob = $("pDob").value);
+  $("pUnits").onchange = upd(p => p.units = $("pUnits").value);
+  const imp = upd(p => { const ft = +$("pFt").value || 0, inch = +$("pIn").value || 0; const cm = (ft * 12 + inch) * 2.54; if (cm > 90) p.heightCm = cm; });
+  $("pFt").onchange = imp; $("pIn").onchange = imp;
+  $("pCm").onchange = upd(p => { const cm = +$("pCm").value; if (cm > 90 && cm < 250) p.heightCm = cm; });
+  $("btnAddProfile").onclick = () => {
+    const name = prompt("Name for the new person?"); if (!name) return;
+    const p = { id: uid(), name: name.trim(), sex: "f", dob: "", heightCm: 165, units: profile().units };
+    state.profiles.push(p); state.activeId = p.id; store.save(); renderAll();
+  };
+  $("btnDelProfile").onclick = () => {
+    const p = profile(); if (state.profiles.length < 2) return;
+    if (!confirm(`Remove ${p.name} and their ${readingsFor(p.id).length} readings?`)) return;
+    state.profiles = state.profiles.filter(q => q.id !== p.id);
+    state.readings = state.readings.filter(r => r.pid !== p.id);
+    state.activeId = state.profiles[0].id; store.save(); renderAll();
+  };
+}
+
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function bindTools() {
+  $("btnExportCsv").onclick = () => {
+    const rows = [["date", "person", "weight_kg", "weight_lb", "impedance_ohm", "bmi", "body_fat_pct", "muscle_kg", "lean_kg", "water_pct", "bone_kg", "visceral_idx", "bmr_kcal"]];
+    for (const r of state.readings.slice().sort((a, b) => a.t - b.t)) {
+      const p = profile(r.pid), c = composition(r, p), f = (v, d = 1) => v == null ? "" : v.toFixed(d);
+      rows.push([new Date(r.t).toISOString(), p.name, f(r.kg, 2), f(r.kg / LB), f(r.imp), f(c.bmi), f(c.fatPct), f(c.muscleKg), f(c.ffm), f(c.waterPct), f(c.boneKg), c.visceral ?? "", f(c.bmr, 0)]);
+    }
+    download("rollifit-history.csv", rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n"), "text/csv");
+  };
+  $("btnExportJson").onclick = () => download(`rollifit-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state, null, 1), "application/json");
+  $("btnImport").onclick = () => $("importFile").click();
+  $("importFile").onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!Array.isArray(data.profiles) || !Array.isArray(data.readings)) throw new Error("not a backup file");
+      if (!confirm(`Replace current data with ${data.readings.length} readings from the backup?`)) return;
+      state = data; state.ui ||= { metric: "kg", range: "90" }; store.save(); renderAll();
+    } catch (err) { alert("Couldn't restore: " + err.message); }
+    e.target.value = "";
+  };
+  $("btnSim").onclick = simulate;
+}
+
+// Replays a captured weigh-in (291.2 lb, 385.0 Ω) so the app can be tried without the scale.
+function simulate() {
+  const hex = ["cf 00 00 18 33 00 00 00 01 01 e4", "cf 00 00 f4 33 00 00 00 01 01 08", "cf 00 00 1c 34 00 00 00 01 01 e7",
+    "cf 00 00 a4 33 00 00 00 01 01 58", "cf 00 00 90 33 00 00 00 01 01 6c", "cf 00 00 9a 33 00 00 00 01 01 66",
+    "cf 00 00 9a 33 00 00 00 01 01 66", "cf 0a 0f 9a 33 00 03 02 01 00 63"];
+  // jitter the weight a little so repeated sims make a visible trend (keeps checksum valid)
+  const jitter = Math.round((Math.random() - 0.5) * 300);
+  hex.forEach((h, i) => setTimeout(() => {
+    const b = Uint8Array.from(h.split(" ").map(v => parseInt(v, 16)));
+    const w = (b[3] | b[4] << 8) + jitter; b[3] = w & 255; b[4] = w >> 8;
+    let x = 0; for (let k = 0; k < 10; k++) x ^= b[k]; b[10] = x;
+    feedStream(b);
+  }, i * (i === hex.length - 1 ? 700 : 450)));
+}
+
+// ---------------------------------------------------------------------------
+if (!navigator.bluetooth) {
+  $("noBle").classList.remove("hidden");
+  $("btnConnect").disabled = true;
+} else if (navigator.bluetooth.requestLEScan) {
+  $("btnScan").classList.remove("hidden");
+}
+$("btnConnect").onclick = connect;
+$("btnScan").onclick = passiveScan;
+$("btnDisconnect").onclick = disconnect;
+bindProfile(); bindTools(); renderAll();
+window.addEventListener("resize", () => renderChart());
+</script>
+</body>
+</html>
